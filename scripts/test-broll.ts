@@ -18,19 +18,19 @@ import { renderClip } from '../src/main/pipeline/render'
 import { DEFAULT_CAPTION_STYLE_ID } from '../src/shared/captionStyles'
 import type { BrollItem, Clip } from '../src/shared/types'
 
+import { synthesizeSpeech } from '../src/main/pipeline/openai'
+import { OPENAI_REALTIME_DUB_MODEL } from '../src/shared/dubPlan'
+
 const WORK = join(process.cwd(), '.tmp', 'broll-test')
 const API_KEY = process.env.OPENAI_API_KEY ?? ''
 
 const MONOLOGUE = `Let me tell you why the original Star Wars trilogy still holds up. First, the characters are unforgettable. Yoda is the perfect mentor, this tiny green master hiding unbelievable power in a swamp. And Darth Vader remains cinema's greatest villain, that breathing sound alone tells a whole story. Second, the world feels real. When the Millennium Falcon jumps to hyperspace for the first time, you believe every bolt of that ship. That's why these movies still matter today.`
 
-async function synthesizeSpeech(outPath: string): Promise<void> {
-  const res = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'tts-1', voice: 'alloy', input: MONOLOGUE, response_format: 'mp3' })
+async function makeSpeechFixture(outPath: string): Promise<void> {
+  const bytes = await synthesizeSpeech(API_KEY, {
+    model: OPENAI_REALTIME_DUB_MODEL, voice: 'alloy', input: MONOLOGUE
   })
-  if (!res.ok) throw new Error(`TTS failed: HTTP ${res.status} ${await res.text()}`)
-  await writeFile(outPath, Buffer.from(await res.arrayBuffer()))
+  await writeFile(outPath, bytes)
 }
 
 async function main(): Promise<void> {
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
 
   console.log('1. Synthesizing Star Wars monologue (TTS)…')
   const speech = join(WORK, 'speech.mp3')
-  await synthesizeSpeech(speech)
+  await makeSpeechFixture(speech)
 
   console.log('2. Building talking-head style test video…')
   const source = join(WORK, 'source.mp4')

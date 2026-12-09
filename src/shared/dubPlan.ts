@@ -34,17 +34,26 @@ export const DUB_VOICES: DubVoice[] = [
   { id: 'shimmer', label: 'Shimmer (soft)' }
 ]
 
+export const OPENAI_REALTIME_DUB_MODEL = 'gpt-realtime-2.1-mini'
+
+const REALTIME_VOICES: DubVoice[] = [
+  { id: 'marin', label: 'Marin' },
+  { id: 'cedar', label: 'Cedar' },
+  ...DUB_VOICES.filter(voice => voice.id !== 'nova' && voice.id !== 'onyx'),
+  ...['ash', 'ballad', 'sage', 'verse'].map(id => ({ id, label: id[0].toUpperCase() + id.slice(1) }))
+]
+
+export function dubVoices(model: string): DubVoice[] {
+  return model === OPENAI_REALTIME_DUB_MODEL ? REALTIME_VOICES : DUB_VOICES
+}
+
 export interface DubModel {
   id: string
   label: string
   /** Whether it honours `speed`; the others take a spoken-pace instruction. */
   speed: boolean
-  /**
-   * Approximate list price in US dollars per million input characters,
-   * for the estimate only. gpt-4o-mini-tts is billed per token; OpenAI
-   * quotes about $0.015 a minute of speech, which is close to this.
-   */
-  usdPerMillionChars: number
+  /** Null for token-billed speech with no reliable per-character estimate. */
+  usdPerMillionChars: number | null
 }
 
 export interface DubSupport {
@@ -56,9 +65,7 @@ export interface DubSupport {
 }
 
 const OPENAI_MODELS: DubModel[] = [
-  { id: 'gpt-4o-mini-tts', label: 'GPT-4o mini TTS', speed: false, usdPerMillionChars: 15 },
-  { id: 'tts-1', label: 'TTS-1', speed: true, usdPerMillionChars: 15 },
-  { id: 'tts-1-hd', label: 'TTS-1 HD', speed: true, usdPerMillionChars: 30 }
+  { id: OPENAI_REALTIME_DUB_MODEL, label: 'GPT Realtime 2.1 mini', speed: false, usdPerMillionChars: null }
 ]
 
 /**
@@ -83,8 +90,9 @@ export function dubSupport(provider: SubscriptionSettings['provider']): DubSuppo
 }
 
 /** Approximate cost of synthesising `characters`, in US dollars. */
-export function estimateDubCostUsd(characters: number, model: DubModel): number {
-  return (characters * model.usdPerMillionChars) / 1_000_000
+export function estimateDubCostUsd(characters: number, model: DubModel): number | null {
+  if (characters === 0) return 0
+  return model.usdPerMillionChars === null ? null : (characters * model.usdPerMillionChars) / 1_000_000
 }
 
 /** The dub line that voices a translation line as it reads now, if any. */
@@ -187,7 +195,7 @@ export interface DubEstimate {
   /** Characters not already in the cache: what a run would bill. */
   uncachedCharacters: number
   /** Approximate cost of one take per uncached line. */
-  usd: number
+  usd: number | null
   /** If every uncached line also needed the faster re-request. */
-  usdMax: number
+  usdMax: number | null
 }

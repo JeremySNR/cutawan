@@ -74,7 +74,7 @@ describe('dubbing a line too long for its slot', () => {
     }))
     const { clip, transcript } = clipWithTranslation()
     const condense = vi.fn(async (items: Array<{ n: number }>) => new Map(items.map((item) => [item.n, `corta ${item.n}`])))
-    const choice = { provider: 'openai' as const, model: dubSupport('api').models[1], voice: 'alloy' }
+    const choice = { provider: 'openrouter' as const, model: dubSupport('openrouter').models[0], voice: 'alloy' }
     const dub = await dubClip('sk-x', clip, transcript, join(dir, 'cache'), choice, { condense })
     expect(condense).toHaveBeenCalledTimes(1)
     const items = condense.mock.calls[0][0] as Array<{ n: number; text: string; maxChars: number }>
@@ -96,7 +96,7 @@ describe('dubbing a line too long for its slot', () => {
     const bytes = await readFile(padded)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } })))
     const { clip, transcript } = clipWithTranslation()
-    const choice = { provider: 'openai' as const, model: dubSupport('api').models[1], voice: 'alloy' }
+    const choice = { provider: 'openrouter' as const, model: dubSupport('openrouter').models[0], voice: 'alloy' }
     const dub = await dubClip('sk-x', clip, transcript, join(dir, 'cache3'), choice)
     for (const line of dub.lines) {
       expect(line.audioSec).toBeGreaterThan(1)
@@ -110,7 +110,7 @@ describe('dubbing a line too long for its slot', () => {
     const bytes = await readFile(silent)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } })))
     const { clip, transcript } = clipWithTranslation()
-    const choice = { provider: 'openai' as const, model: dubSupport('api').models[1], voice: 'alloy' }
+    const choice = { provider: 'openrouter' as const, model: dubSupport('openrouter').models[0], voice: 'alloy' }
     const cache = join(dir, 'cache4')
     await expect(dubClip('sk-x', clip, transcript, cache, choice)).rejects.toThrow(/returned silence/)
     expect((await readdir(cache).catch(() => [])).filter((f) => /^[0-9a-f]{32}\.mp3$/.test(f))).toEqual([])
@@ -119,7 +119,7 @@ describe('dubbing a line too long for its slot', () => {
   it('keeps the long take, flagged, when shortening fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(long, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } })))
     const { clip, transcript } = clipWithTranslation()
-    const choice = { provider: 'openai' as const, model: dubSupport('api').models[1], voice: 'alloy' }
+    const choice = { provider: 'openrouter' as const, model: dubSupport('openrouter').models[0], voice: 'alloy' }
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const dub = await dubClip('sk-x', clip, transcript, join(dir, 'cache2'), choice, { condense: async () => { throw new Error('offline') } })
     error.mockRestore()
