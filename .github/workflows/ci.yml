@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          # Cutawan uses ONNX’s bundled CPU runtime, not optional CUDA binaries.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm run package:dir -- --arm64
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -51,6 +54,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          # Cutawan uses ONNX’s bundled CPU runtime, not optional CUDA binaries.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -65,6 +71,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        env:
+          # Cutawan uses ONNX’s bundled CPU runtime, not optional CUDA binaries.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npx tsx --tsconfig tsconfig.node.json scripts/test-pipeline.ts
 
   smoke:
@@ -78,6 +87,9 @@ jobs:
           cache: npm
       - run: sudo apt-get update && sudo apt-get install -y xvfb
       - run: npm ci
+        env:
+          # Cutawan uses ONNX’s bundled CPU runtime, not optional CUDA binaries.
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: ./scripts/smoke-test.sh .tmp/smoke
       # Real exports through the hidden caption window, GPU off.
       - run: ./scripts/test-animated-captions.sh .tmp/smoke/animated-captions

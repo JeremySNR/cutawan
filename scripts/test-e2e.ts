@@ -15,6 +15,9 @@ import { transcribeChunks } from '../src/main/pipeline/transcribe'
 import { detectHighlights } from '../src/main/pipeline/highlights'
 import { renderClip } from '../src/main/pipeline/render'
 
+import { synthesizeSpeech } from '../src/main/pipeline/openai'
+import { OPENAI_REALTIME_DUB_MODEL } from '../src/shared/dubPlan'
+
 const WORK = join(process.cwd(), '.tmp', 'e2e-test')
 const API_KEY = process.env.OPENAI_API_KEY ?? ''
 
@@ -26,14 +29,11 @@ But here's the crazy part. The thing that saved us took one weekend to build. We
 
 So here's my advice to every founder listening. Sell it before you build it. If you can't get strangers excited about a landing page, you will never get them excited about a product. That one rule would have saved me two years of my life.`
 
-async function synthesizeSpeech(outPath: string): Promise<void> {
-  const res = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'tts-1', voice: 'onyx', input: MONOLOGUE, response_format: 'mp3' })
+async function makeSpeechFixture(outPath: string): Promise<void> {
+  const bytes = await synthesizeSpeech(API_KEY, {
+    model: OPENAI_REALTIME_DUB_MODEL, voice: 'cedar', input: MONOLOGUE
   })
-  if (!res.ok) throw new Error(`TTS failed: HTTP ${res.status} ${await res.text()}`)
-  await writeFile(outPath, Buffer.from(await res.arrayBuffer()))
+  await writeFile(outPath, bytes)
 }
 
 async function main(): Promise<void> {
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
 
   console.log('1. Synthesizing speech with OpenAI TTS…')
   const speech = join(WORK, 'speech.mp3')
-  await synthesizeSpeech(speech)
+  await makeSpeechFixture(speech)
 
   console.log('2. Building test video around the speech…')
   const source = join(WORK, 'source.mp4')

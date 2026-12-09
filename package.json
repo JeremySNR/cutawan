@@ -1,6 +1,6 @@
 {
   "name": "cutawan",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Open-source AI video clipper — turn long videos into viral short clips (an Opus Clip alternative)",
   "main": "out/main/index.js",
   "author": "Cutawan Contributors",
@@ -22,7 +22,8 @@
     "electron-updater": "^6.8.9",
     "ffmpeg-static": "^5.2.0",
     "@ffprobe-installer/ffprobe": "2.1.2",
-    "onnxruntime-node": "^1.27.0"
+    "onnxruntime-node": "^1.27.0",
+    "ws": "^8.21.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -46,7 +47,8 @@
     "typescript-eslint": "^8.62.1",
     "vite": "^6.2.0",
     "vitest": "^4.1.9",
-    "zustand": "^5.0.3"
+    "zustand": "^5.0.3",
+    "@types/ws": "^8.18.1"
   },
   "build": {
     "appId": "org.cutawan.app",
