@@ -40,7 +40,7 @@ import { generateSocialCaption } from './pipeline/socialCaption'
 import { translateClip, type TranslateOptions } from './pipeline/translate'
 import { dubClip, estimateDub, type DubVoiceChoice } from './pipeline/dub'
 import { condenseDubLines } from './pipeline/dubScript'
-import { DUB_VOICES, dubSupport } from '@shared/dubPlan'
+import { dubSupport, dubVoices } from '@shared/dubPlan'
 import { addCustomFonts, listCustomFonts, removeCustomFont, renderFontsDir } from './fonts'
 import { clipMusicPath, listMusicTracks } from './music'
 import { clearImportCookiesFile, installImportCookiesFile } from './cookies'
@@ -490,7 +490,8 @@ export function registerIpcHandlers(): void {
     const support = dubSupport(getAiProvider())
     if (!support.available || !support.provider) throw new Error(support.reason ?? 'AI voice dubbing is not available on this AI connection.')
     const model = support.models.find((m) => m.id === choice.model) ?? support.models[0]
-    const voice = DUB_VOICES.some((v) => v.id === choice.voice) ? choice.voice : DUB_VOICES[0].id
+    const voices = dubVoices(model.id)
+    const voice = voices.some((v) => v.id === choice.voice) ? choice.voice : voices[0].id
     return { provider: support.provider, model, voice }
   }
 

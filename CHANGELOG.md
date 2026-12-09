@@ -18,6 +18,14 @@ still pre-1.0, minor bumps carry new features and patch bumps carry fixes.
   - The sign-in check has its own short time limit, so it can't eat into the request's.
   - Errors now say whether the request was cancelled or timed out, and a timeout shows the last thing Codex printed.
 
+## [0.16.1] - 2026-12-09
+
+### Fixed
+
+- **OpenAI voice dubbing.** New dubs use GPT Realtime 2.1 mini ahead of the legacy speech models' shutdown on 6 January 2027. Existing dubs still play and export from their saved audio. The voice picker shows voices supported on the selected connection. Direct OpenAI dubs are billed by tokens; Cutawan shows how much text needs voicing without guessing a per-character price.
+- This change does not switch providers or change transcription. The existing OpenRouter speech route is unchanged.
+- Release builds no longer download optional ONNX CUDA libraries that Cutawan does not use. The bundled CPU inference runtime and hardware video encoding are unchanged.
+
 ## [0.16.0] - 2026-11-22
 
 Clips you can take further: translated captions and AI voice dubs, timelines you can open in Premiere Pro, DaVinci Resolve or Final Cut Pro, a cold open, sound and music, and a check of every export. Clip finding now hears who is speaking and how the audience reacts.

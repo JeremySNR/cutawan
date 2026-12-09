@@ -233,7 +233,7 @@ describe('routes and cost', () => {
   })
 
   it('estimates from characters at the model list price', () => {
-    const model = dubSupport('api').models.find((m) => m.id === 'tts-1')!
+    const model = dubSupport('openrouter').models[0]
     expect(estimateDubCostUsd(1_000_000, model)).toBe(15)
     expect(estimateDubCostUsd(2000, model)).toBeCloseTo(0.03, 9)
   })
@@ -279,14 +279,14 @@ describe('synthesising speech', () => {
   it('counts only uncached characters in the estimate', async () => {
     const transcript = makeTranscript(SENTENCES, { sentenceGapSec: 1 })
     const clip = makeClip(transcript)
-    const model = dubSupport('api').models[1]
-    const choice = { provider: 'openai' as const, model, voice: 'alloy' }
+    const model = dubSupport('openrouter').models[0]
+    const choice = { provider: 'openrouter' as const, model, voice: 'alloy' }
     const before = estimateDub(clip, transcript, cacheDir, choice)
     expect(before.lines).toBe(3)
     expect(before.uncachedCharacters).toBe(before.characters)
     await writeFile(speechCachePath(cacheDir, { model: model.id, voice: 'alloy', input: 'línea 1' }), 'x')
     const after = estimateDub(clip, transcript, cacheDir, choice)
     expect(after.uncachedCharacters).toBe(before.characters - 'línea 1'.length)
-    expect(after.usdMax).toBeCloseTo(after.usd * 2, 12)
+    expect(after.usdMax).toBeCloseTo((after.usd ?? NaN) * 2, 12)
   })
 })

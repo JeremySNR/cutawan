@@ -202,7 +202,7 @@ export function estimateDub(clip: Clip, transcript: Transcript | null, cacheDir:
   const uncached = slots.filter((s) => !existsSync(speechCachePath(cacheDir, speechRequest(s.line.text, choice, { faster: false, speed: 1 }))))
   const uncachedCharacters = uncached.reduce((sum, s) => sum + s.line.text.length, 0)
   const usd = estimateDubCostUsd(uncachedCharacters, choice.model)
-  return { lines: slots.length, characters, uncachedCharacters, usd, usdMax: usd * 2 }
+  return { lines: slots.length, characters, uncachedCharacters, usd, usdMax: usd === null ? null : usd * 2 }
 }
 
 export async function dubClip(

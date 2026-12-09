@@ -4,6 +4,9 @@ import { basename } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { apiRequests } from './mediaJobs'
 import { OPENROUTER_API_BASE } from '@shared/openrouter'
+import { OPENAI_REALTIME_DUB_MODEL } from '@shared/dubPlan'
+import { FFMPEG_PATH } from './ffmpeg'
+import { pcmToMp3, RealtimeSpeechError, requestRealtimePcm } from './realtimeSpeech'
 
 /**
  * Minimal OpenAI REST client using Node's built-in fetch, so the app has no
@@ -545,20 +548,32 @@ export interface SpeechRequest {
   model: string
   voice: string
   input: string
-  /** 0.25-4 on models that support it (tts-1); others ignore it. */
+  /** 0.25–4 on REST speech models that support it. */
   speed?: number
-  /** Delivery guidance for gpt-4o-mini-tts (pace, tone). */
+  /** Delivery guidance such as pace. */
   instructions?: string
 }
 
 /**
- * Synthesise speech through the route's OpenAI-compatible `/audio/speech`
- * endpoint (OpenAI, a configured base URL, or OpenRouter, which mirrors it).
+ * Direct OpenAI uses Realtime; the OpenRouter speech route remains REST.
  * Returns MP3 bytes. Not available through ChatGPT sign-in: that route has
  * no paid API, and callers check `dubSupport` before getting here.
  */
 export async function synthesizeSpeech(apiKey: string, req: SpeechRequest, signal?: AbortSignal): Promise<Buffer> {
   if (usesSubscription()) throw new OpenAIError('AI voice dubbing is not available with ChatGPT sign-in.')
+  if (req.model === OPENAI_REALTIME_DUB_MODEL) {
+    const pcm = await withRetries(() => apiRequests.run(async () => {
+      assertKeyMatchesRoute(apiKey)
+      if (openRouter) throw new OpenAIError('Switch to the OpenAI API connection to use this voice model.', 409)
+      try {
+        return await requestRealtimePcm(chatApiBase(), apiKey, req, withTimeout(SPEECH_TIMEOUT_MS, signal))
+      } catch (error) {
+        if (error instanceof RealtimeSpeechError) throw new OpenAIError(error.message, error.status)
+        throw error
+      }
+    }, signal), { signal })
+    return pcmToMp3(FFMPEG_PATH, pcm, withTimeout(SPEECH_TIMEOUT_MS, signal))
+  }
   const body = JSON.stringify({
     model: req.model,
     voice: req.voice,

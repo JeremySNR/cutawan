@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, AudioLines, Check, Languages, Loader2, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import type { CaptionLanguageMode, Clip, ClipTranslation, Project, TranslationLine } from '@shared/types'
 import { findTranslationLanguage, TRANSLATION_LANGUAGES, translationState } from '@shared/captionTranslation'
-import { DUB_VOICES, dubLineFor, dubSupport, type DubEstimate } from '@shared/dubPlan'
+import { dubLineFor, dubSupport, dubVoices, type DubEstimate } from '@shared/dubPlan'
 import { useStore } from '../store'
 
 /**
@@ -251,8 +251,12 @@ function DubPanel({ project, clip, graft }: {
   const updateClip = useStore((s) => s.updateClip)
   const provider = useStore((s) => s.settings?.subscription.provider ?? 'api')
   const support = dubSupport(provider)
-  const [model, setModel] = useState(clip.dub?.model ?? support.models[0]?.id ?? '')
-  const [voice, setVoice] = useState(clip.dub?.voice ?? DUB_VOICES[0].id)
+  const [modelChoice, setModel] = useState(clip.dub?.model ?? '')
+  const activeModel = support.models.find((item) => item.id === modelChoice) ?? support.models[0]
+  const model = activeModel?.id ?? ''
+  const voices = dubVoices(model)
+  const [voiceChoice, setVoice] = useState(clip.dub?.voice ?? '')
+  const voice = voices.some((item) => item.id === voiceChoice) ? voiceChoice : voices[0].id
   const [estimate, setEstimate] = useState<DubEstimate | null>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -304,7 +308,7 @@ function DubPanel({ project, clip, graft }: {
       <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400"><AudioLines size={12} /> AI voice dub</div>
       <div className="grid grid-cols-2 gap-2">
         <select value={voice} onChange={(e) => setVoice(e.target.value)} aria-label="Voice" className={select}>
-          {DUB_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
         </select>
         <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="Speech model" className={select}>
           {support.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
@@ -314,7 +318,9 @@ function DubPanel({ project, clip, graft }: {
         <p className="text-[11px] leading-relaxed text-zinc-500">
           {estimate.uncachedCharacters === 0
             ? `All ${estimate.lines} lines are already voiced with this voice: no cost.`
-            : `About ${formatUsd(estimate.usd)} for ${estimate.uncachedCharacters.toLocaleString()} characters` +
+            : estimate.usd === null || estimate.usdMax === null
+              ? `${estimate.uncachedCharacters.toLocaleString()} characters to voice. OpenAI bills by input and audio tokens; the cost varies with the generated audio and any faster takes.`
+              : `About ${formatUsd(estimate.usd)} for ${estimate.uncachedCharacters.toLocaleString()} characters` +
               ` (approximate, at the provider's list price; up to ${formatUsd(estimate.usdMax)} if lines need a faster re-take).`}
         </p>
       )}
